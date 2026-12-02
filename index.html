@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Launcher</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg:#f4f5f9; --surface:#ffffff; --surface2:#f0f2f7; --line:#e3e6ee; --text:#161a26; --mute:#6b7388;
+    --accent:#4f46e5; --accent-soft:#eceafd; --green:#16a34a; --green-soft:#e3f6ea; --red:#dc2626; --amber:#d97706; --blue:#2563eb;
+    --tile:#ffffff; --tile-dark:#1c2130; --shadow:0 1px 2px rgba(20,24,40,.05),0 6px 20px rgba(20,24,40,.05);
+  }
+  @media (prefers-color-scheme: dark) { :root {
+    --bg:#0e1017; --surface:#171a24; --surface2:#1f2330; --line:#272c3a; --text:#eceef5; --mute:#8d95aa;
+    --accent:#818cf8; --accent-soft:#232648; --green:#34d399; --green-soft:#12301f; --red:#f87171; --amber:#fbbf24; --blue:#60a5fa;
+    --tile:#eef0f6; --tile-dark:#2a2f42; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 "Segoe UI",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  button { font:inherit; cursor:pointer; color:inherit; }
+
+  /* top bar */
+  .top { position:sticky; top:0; z-index:20; background:color-mix(in srgb,var(--bg) 88%,transparent); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); }
+  .top-in { max-width:1320px; margin:0 auto; padding:14px 28px; display:flex; align-items:center; gap:18px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:17px; letter-spacing:-.01em; }
+  .mark { width:30px; height:30px; border-radius:9px; background:var(--accent); display:grid; place-items:center; }
+  .mark svg { width:14px; height:14px; fill:#fff; margin-left:2px; }
+  .search { flex:1; max-width:520px; position:relative; margin-left:12px; }
+  .search input { width:100%; height:40px; border-radius:11px; border:1px solid var(--line); background:var(--surface); color:var(--text); padding:0 44px 0 40px; font:inherit; outline:none; transition:.15s; }
+  .search input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .search svg { position:absolute; left:13px; top:12px; width:16px; height:16px; stroke:var(--mute); fill:none; stroke-width:2; }
+  .search kbd { position:absolute; right:10px; top:9px; font:11px monospace; color:var(--mute); border:1px solid var(--line); border-radius:5px; padding:1px 6px; background:var(--surface2); }
+  .grow { flex:1; }
+  .pill { display:flex; align-items:center; gap:8px; padding:7px 13px; border-radius:99px; background:var(--surface); border:1px solid var(--line); font-weight:600; font-size:13px; }
+  .pill i { width:8px; height:8px; border-radius:50%; background:var(--mute); }
+  .pill.live i { background:var(--green); box-shadow:0 0 0 3px var(--green-soft); }
+  .btn { height:36px; padding:0 14px; border-radius:10px; border:1px solid var(--line); background:var(--surface); font-weight:600; font-size:13px; transition:.15s; }
+  .btn:hover { border-color:var(--mute); }
+  .btn.danger { color:var(--red); }
+  .btn.danger:hover { background:var(--red); border-color:var(--red); color:#fff; }
+  .btn:disabled { opacity:.4; pointer-events:none; }
+
+  /* filters */
+  .filters { max-width:1320px; margin:0 auto; padding:0 28px 14px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .chip { height:32px; padding:0 13px; border-radius:99px; border:1px solid var(--line); background:var(--surface); font-size:13px; font-weight:600; color:var(--mute); display:flex; align-items:center; gap:7px; }
+  .chip:hover { color:var(--text); }
+  .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .chip small { font-weight:600; opacity:.7; }
+  .sep { width:1px; height:20px; background:var(--line); margin:0 6px; }
+
+  main { max-width:1320px; margin:0 auto; padding:10px 28px 80px; }
+  .section { margin-top:26px; }
+  .sec-head { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .sec-head .ct { width:26px; height:26px; border-radius:7px; }
+  .sec-head h2 { font-size:15px; margin:0; font-weight:700; }
+  .sec-head span { color:var(--mute); font-size:13px; }
+  .sec-head.live h2 { color:var(--green); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+
+  /* card */
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:16px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:14px; transition:.15s; position:relative; }
+  .card:hover { border-color:color-mix(in srgb,var(--accent) 40%,var(--line)); transform:translateY(-1px); }
+  .card.running { border-color:color-mix(in srgb,var(--green) 55%,var(--line)); }
+  .head { display:flex; gap:13px; align-items:center; }
+  .tile { width:54px; height:54px; border-radius:14px; background:var(--tile); border:1px solid var(--line); display:grid; place-items:center; flex:none; overflow:hidden; position:relative; }
+  .tile.dark { background:var(--tile-dark); }
+  .tile img { max-width:74%; max-height:74%; object-fit:contain; }
+  .tile b { font-size:19px; font-weight:700; color:#fff; width:100%; height:100%; display:grid; place-items:center; }
+  .dot { position:absolute; right:-1px; bottom:-1px; width:14px; height:14px; border-radius:50%; background:var(--mute); border:3px solid var(--surface); }
+  .running .dot { background:var(--green); }
+  .starting .dot { background:var(--amber); animation:pulse 1s infinite; }
+  .external .dot { background:var(--blue); }
+  .tilewrap { position:relative; flex:none; }
+  @keyframes pulse { 50% { opacity:.35; } }
+  .info { min-width:0; }
+  .title { font-weight:700; font-size:15px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .sub { color:var(--mute); font-size:12.5px; margin-top:4px; display:flex; align-items:center; gap:7px; min-width:0; }
+  .subtxt { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .tag { flex:none; font-size:11px; font-weight:600; padding:1px 8px; border-radius:99px; background:var(--surface2); color:var(--mute); }
+
+  .url { display:flex; align-items:center; gap:8px; background:var(--surface2); border-radius:10px; padding:7px 8px 7px 12px; font-size:13px; }
+  .url a { color:var(--text); text-decoration:none; font-weight:600; font-variant-numeric:tabular-nums; flex:1; }
+  .url a.off { color:var(--mute); pointer-events:none; font-weight:500; }
+  .url a:hover { color:var(--accent); }
+  .icon { width:28px; height:28px; border-radius:8px; border:0; background:transparent; display:grid; place-items:center; color:var(--mute); }
+  .icon:hover { background:var(--surface); color:var(--text); }
+  .icon svg { width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+  .actions { display:flex; gap:8px; }
+  .go { flex:1; height:40px; border-radius:11px; border:0; font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center; gap:8px; transition:.15s; }
+  .go svg { width:13px; height:13px; fill:currentColor; }
+  .go.start { background:var(--accent); color:#fff; }
+  .go.start:hover { filter:brightness(1.1); }
+  .go.stop { background:var(--surface2); color:var(--red); border:1px solid var(--line); }
+  .go.stop:hover { background:var(--red); color:#fff; border-color:var(--red); }
+  .go.open { background:var(--green); color:#fff; }
+  .go.open:hover { filter:brightness(1.08); }
+  .go.wait { background:var(--surface2); color:var(--amber); cursor:default; }
+  .go:disabled { opacity:.5; cursor:default; }
+  .stopsq { width:40px; height:40px; border-radius:11px; border:1px solid var(--line); background:var(--surface2); color:var(--red); display:grid; place-items:center; }
+  .stopsq:hover { background:var(--red); color:#fff; border-color:var(--red); }
+  .stopsq svg { width:12px; height:12px; fill:currentColor; }
+  .spin { width:14px; height:14px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:rot .7s linear infinite; }
+  @keyframes rot { to { transform:rotate(360deg); } }
+
+  .empty { text-align:center; color:var(--mute); padding:90px 0; }
+  .hid { margin-top:34px; color:var(--mute); font-weight:600; cursor:pointer; }
+
+  /* logs */
+  #logbox { display:none; position:fixed; left:0; right:0; bottom:0; height:44vh; background:#0b0d13; color:#cdd3e0; z-index:40; border-top:1px solid #2a2f3d; box-shadow:0 -10px 40px rgba(0,0,0,.3); }
+  #logbox .lh { display:flex; align-items:center; padding:10px 22px; gap:12px; border-bottom:1px solid #1f2430; color:#fff; font-weight:600; }
+  #logbox pre { margin:0; padding:12px 22px; height:calc(44vh - 52px); overflow:auto; font:12px/1.55 Consolas,monospace; white-space:pre-wrap; }
+  #logbox .btn { background:#1a1e29; border-color:#2a2f3d; color:#fff; height:30px; }
+  #toast { position:fixed; top:76px; right:24px; background:var(--red); color:#fff; padding:11px 16px; border-radius:11px; display:none; z-index:50; max-width:380px; box-shadow:var(--shadow); font-weight:600; }
+  #tip { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--text); color:var(--bg); padding:8px 16px; border-radius:99px; font-weight:600; font-size:13px; display:none; z-index:60; }
+  #offline { display:none; background:var(--amber); color:#1a0a00; padding:12px 28px; font-weight:600; font-size:13.5px; text-align:center; }
+  #offline a { color:inherit; text-decoration:underline; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="top-in">
+    <div class="brand"><div class="mark"><svg viewBox="0 0 24 24"><path d="M5 2l17 10L5 22z"/></svg></div>Local Launcher</div>
+    <div class="search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="q" placeholder="Search by site name, client or port…" autocomplete="off"><kbd>/</kbd>
+    </div>
+    <div class="grow"></div>
+    <div class="pill" id="pill"><i></i><span id="sum"></span></div>
+    <button class="btn danger" id="stopall">Stop all</button>
+  </div>
+  <div class="filters" id="filters"></div>
+</div>
+<main id="list"></main>
+<div id="offline">⚠ Local Launcher server is not running — <a onclick="location.reload()">retry</a> · Start it with the desktop shortcut, then reload.</div>
+<div id="toast"></div><div id="tip"></div>
+<div id="logbox">
+  <div class="lh"><span id="logtitle"></span><span class="grow"></span><button class="btn" id="logclose">Close</button></div>
+  <pre id="logtext"></pre>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const BASE = 'http://localhost:5000';
+let data = [], client = 'all', onlyRunning = false, showHidden = false, logId = null, last = '', offline = false;
+const isOn = p => p.status === 'running' || p.status === 'starting' || p.status === 'external';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const flash = (el, msg, bg) => { el.textContent = msg; el.style.display = 'block'; if (bg) el.style.background = bg; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 2500); };
+
+async function api(method, url) {
+  const j = await (await fetch(BASE + url, { method })).json();
+  if (j.ok === false) flash($('#toast'), j.error);
+  return j;
+}
+async function load() {
+  try {
+    const txt = await (await fetch(BASE + '/api/projects')).text();
+    if (offline) { offline = false; $('#offline').style.display = 'none'; }
+    if (txt === last) return; last = txt;
+    data = JSON.parse(txt).projects; render();
+  } catch {
+    if (!offline) { offline = true; $('#offline').style.display = 'block'; $('#list').innerHTML = '<div class="empty">Connect to your PC and start Local Launcher to see your sites.</div>'; }
+  }
+}
+
+const tile = (p, cls = '') => p.hasLogo
+  ? `<div class="tile ${p.logoDark ? 'dark' : ''} ${cls}"><img src="${BASE}/api/logo/${p.id}" alt="" loading="lazy" onerror="this.parentNode.outerHTML=fallback('${esc(p.title || p.name)}')"></div>`
+  : fallback(p.title || p.name, cls);
+function fallback(name, cls = '') {
+  const h = hue(name), ini = (name.match(/[A-Za-zÀ-ÿ0-9]/g) || ['?']).slice(0, 2).join('').toUpperCase();
+  return `<div class="tile ${cls}"><b style="background:linear-gradient(135deg,hsl(${h} 65% 52%),hsl(${(h + 40) % 360} 65% 42%))">${ini}</b></div>`;
+}
+const kindLabel = k => ({ remotion: 'Video studio', static: 'HTML', vite: 'Vite', next: 'Next.js', node: 'Node', hyperframes: 'Motion' }[k] || k);
+
+function card(p) {
+  const on = p.status === 'running', start = p.status === 'starting', ext = p.status === 'external';
+  let main;
+  if (on) main = `<a class="go open" href="${p.url}" target="_blank">Open site ↗</a>`;
+  else if (ext) main = `<a class="go open" href="${p.url}" target="_blank">Open site ↗</a>`;
+  else if (start) main = `<button class="go wait" disabled><span class="spin"></span>Starting…</button>`;
+  else main = `<button class="go start" onclick="act('start','${p.id}')"><svg viewBox="0 0 24 24"><path d="M5 2l17 10L5 22z"/></svg>Start</button>`;
+  const stopBtn = (on || start || ext) ? `<button class="stopsq" title="Stop" onclick="act('stop','${p.id}')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></svg></button>` : '';
+  const folder = p.name.split(' / ').pop();
+  return `<div class="card ${p.status}">
+    <div class="head">
+      <div class="tilewrap">${tile(p)}<span class="dot" title="${p.status}"></span></div>
+      <div class="info">
+        <div class="title" title="${esc(p.dir)}">${esc(p.title || folder)}</div>
+        <div class="sub"><span class="subtxt">${esc(p.client)} · ${esc(folder)}</span><span class="tag">${kindLabel(p.kind)}</span></div>
+      </div>
+    </div>
+    <div class="url">
+      <a class="${on || ext || start ? '' : 'off'}" href="${p.url}" target="_blank">localhost:${p.port}</a>
+      <button class="icon" title="Copy link" onclick="copy('${p.url}')"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></button>
+      <button class="icon" title="Logs" onclick="openLog('${p.id}')"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+      <button class="icon" title="${p.hidden ? 'Show again' : 'Hide from list'}" onclick="act('${p.hidden ? 'unhide' : 'hide'}','${p.id}')"><svg viewBox="0 0 24 24">${p.hidden ? '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>' : '<path d="M3 3l18 18M10.6 6.1A10 10 0 0112 6c7 0 11 6 11 6a17 17 0 01-3.2 3.9M6.6 6.6A17 17 0 001 12s4 6 11 6c1.7 0 3.2-.4 4.5-1"/>'}</svg></button>
+    </div>
+    <div class="actions">${main}${stopBtn}</div>
+  </div>`;
+}
+
+function render() {
+  const q = $('#q').value.trim().toLowerCase();
+  const all = data.filter(p => !p.hidden);
+  const match = p => (!q || `${p.title} ${p.client} ${p.name} ${p.port} ${p.kind}`.toLowerCase().includes(q)) && (client === 'all' || p.client === client) && (!onlyRunning || isOn(p));
+  const vis = all.filter(match);
+  const run = all.filter(isOn);
+
+  $('#sum').textContent = run.length ? `${run.length} running` : 'Nothing running';
+  $('#pill').className = 'pill' + (run.length ? ' live' : '');
+  $('#stopall').disabled = !run.length;
+
+  const clients = [...new Set(all.map(p => p.client))].sort((a, b) => a.localeCompare(b));
+  $('#filters').innerHTML =
+    `<button class="chip ${onlyRunning ? 'on' : ''}" onclick="onlyRunning=!onlyRunning;render()">● Running <small>${run.length}</small></button><span class="sep"></span>` +
+    `<button class="chip ${client === 'all' ? 'on' : ''}" onclick="client='all';render()">All <small>${all.length}</small></button>` +
+    clients.map(c => `<button class="chip ${client === c ? 'on' : ''}" onclick="client='${esc(c).replace(/'/g, "\\'")}';render()">${esc(c)} <small>${all.filter(p => p.client === c).length}</small></button>`).join('');
+
+  let html = '';
+  const live = vis.filter(isOn);
+  if (live.length && !onlyRunning) html += `<div class="section"><div class="sec-head live"><h2>Running now</h2><span>${live.length}</span></div><div class="grid">${live.map(card).join('')}</div></div>`;
+  const rest = onlyRunning ? vis : vis.filter(p => !isOn(p));
+  const groups = {};
+  rest.forEach(p => (groups[p.client] ||= []).push(p));
+  for (const c of Object.keys(groups).sort((a, b) => a.localeCompare(b))) {
+    const withLogo = data.find(p => p.client === c && p.hasLogo);
+    html += `<div class="section"><div class="sec-head">${withLogo ? tile(withLogo, 'ct') : ''}<h2>${esc(c)}</h2><span>${groups[c].length} site${groups[c].length > 1 ? 's' : ''}</span></div><div class="grid">${groups[c].map(card).join('')}</div></div>`;
+  }
+  const hid = data.filter(p => p.hidden);
+  if (hid.length) {
+    html += `<div class="hid" onclick="showHidden=!showHidden;render()">${showHidden ? '▾' : '▸'} Hidden (${hid.length})</div>`;
+    if (showHidden) html += `<div class="grid" style="margin-top:12px">${hid.map(card).join('')}</div>`;
+  }
+  $('#list').innerHTML = html || '<div class="empty">No site matches your search.</div>';
+}
+
+async function act(a, id) { await api('POST', `/api/${a}/${id}`); last = ''; load(); }
+function copy(u) { navigator.clipboard.writeText(u); flash($('#tip'), 'Link copied'); }
+function openLog(id) { logId = id; const p = data.find(x => x.id === id); $('#logtitle').textContent = `Logs — ${p.title || p.name}`; $('#logbox').style.display = 'block'; refreshLog(); }
+async function refreshLog() {
+  if (!logId) return;
+  const j = await (await fetch(BASE + '/api/logs/' + logId)).json();
+  const pre = $('#logtext'), bottom = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 30;
+  pre.textContent = j.logs.join('\n') || '(no output yet — start the site)';
+  if (bottom) pre.scrollTop = pre.scrollHeight;
+}
+$('#logclose').onclick = () => { logId = null; $('#logbox').style.display = 'none'; };
+$('#stopall').onclick = async () => { await api('POST', '/api/stopall'); setTimeout(() => { last = ''; load(); }, 1000); };
+$('#q').oninput = render;
+addEventListener('keydown', e => { if (e.key === '/' && document.activeElement !== $('#q')) { e.preventDefault(); $('#q').focus(); } if (e.key === 'Escape') { $('#q').value = ''; $('#q').blur(); render(); } });
+load(); setInterval(load, 2000); setInterval(refreshLog, 2000);
+</script>
+</body>
+</html>
